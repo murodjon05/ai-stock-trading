@@ -201,7 +201,7 @@ The provider API key is never stored in D1. `llm_config.api_key_secret_name` mus
 ```jsonc
 "vars": {
   "ENVIRONMENT": "production",
-  "FRONTEND_ORIGINS": "https://your-pages-project.pages.dev"
+  "FRONTEND_ORIGINS": "https://ai-stock-trading-api.your-subdomain.workers.dev"
 }
 ```
 
@@ -590,18 +590,40 @@ Do not enable trading by editing D1 directly unless you have already verified th
 
 ## Deploy the Worker
 
+The frontend and API deploy together as one Worker: the Python Worker handles `/api/*`, and the built React app in `../frontend/dist` is served as static assets by the same Worker.
+
 First-time setup:
 
 ```bash
-cd backend
+cd frontend
+npm ci
+npm run build
+
+cd ../backend
 uv sync
 npx wrangler login
 npx wrangler d1 create ai-stock-trading
 # update database_id in wrangler.jsonc
-# also set ENVIRONMENT=production and the final FRONTEND_ORIGINS
+# also set ENVIRONMENT=production
 npx wrangler d1 migrations apply ai-stock-trading --remote
 uv run pywrangler deploy
 ```
+
+`wrangler.jsonc` points `assets.directory` at `../frontend/dist`, uses `not_found_handling: "single-page-application"` for client-side routes, and `run_worker_first: ["/api/*"]` so API calls reach FastAPI. Rebuild the frontend before every deploy.
+
+For Cloudflare Workers Builds, use one project with the repository root set to `backend`, this build command:
+
+```bash
+cd ../frontend && npm ci && npm run build
+```
+
+and this deploy command:
+
+```bash
+uv run pywrangler deploy
+```
+
+Do not set `VITE_API_BASE_URL` in the production build; the frontend then calls the API on the same origin. Keep it only for local development (`http://localhost:8787`).
 
 The first deploy creates the Worker. Then add secrets:
 
@@ -614,13 +636,11 @@ npx wrangler secret put DEEPSEEK_API_KEY   # or the provider you use
 
 If your Wrangler version offers it, you can instead create the Worker and provide all secrets in one first deploy with `wrangler deploy --secrets-file`. Setting a Worker Secret publishes a new version but requires no source-code changes.
 
-If the Pages URL changes later, update `FRONTEND_ORIGINS` and redeploy the Worker.
-
 Then:
 
 1. Confirm the Cron trigger is listed in the Worker dashboard.
 2. Call `/api/health`.
-3. Configure the frontend's `VITE_API_BASE_URL` to the Worker URL.
+3. Open the Worker URL and confirm the dashboard loads and can sign in.
 4. Test the LLM connection and Alpaca account.
 5. Resume trading only after the initial activation checklist passes.
 
@@ -634,16 +654,15 @@ The API is protected by a single-user `API_AUTH_TOKEN`; the dashboard prompts fo
 
 For an additional identity layer:
 
-1. In Cloudflare Zero Trust, create an Access application for the Pages custom domain.
+1. In Cloudflare Zero Trust, create an Access application for the Worker custom domain.
 2. Add a single-email allow policy for your account.
-3. Optionally add a second Access application for the Worker custom domain.
 
-If you place Access on the Worker, your API requests must also satisfy that Access policy. The simplest production setup is to protect the Pages site with Access and keep the Worker API protected by `API_AUTH_TOKEN` (plus a custom domain or restrictive API path). Do not disable either layer without deciding explicitly.
+Because the frontend and API share one origin, one Access policy covers both. The API is still protected independently by `API_AUTH_TOKEN`. Do not disable either layer without deciding explicitly.
 
 Additional hardening:
 
 - Use a long random `API_AUTH_TOKEN` (at least 32 bytes of randomness).
-- Restrict `FRONTEND_ORIGINS` to the exact production Pages origin.
+- Restrict `FRONTEND_ORIGINS` to the exact production origin if you ever separate the frontend.
 - Keep all secrets in Worker Secrets.
 - Do not add API keys to D1, the frontend, or logs.
 - Review audit logs and run errors after enabling trading.
@@ -701,7 +720,7 @@ Normal when trading is paused, the market is closed, or the decision interval ha
 
 **Frontend CORS error**
 
-Set `FRONTEND_ORIGINS` to the exact Pages origin, including the scheme, with no path or trailing slash. Redeploy the Worker after changing public vars.
+Set `FRONTEND_ORIGINS` to the exact frontend origin, including the scheme, with no path or trailing slash, only if the frontend is served from a different origin. Redeploy the Worker after changing public vars.
 
 **LLM test fails but the model should work**
 

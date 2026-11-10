@@ -71,7 +71,7 @@ async def test_risk_rejection_prevents_order(fake_env, repositories):
             {
                 "symbol": "AAPL",
                 "action": "BUY",
-                "notional_usd": 2000,
+                    "notional_usd": 20000,
                 "confidence": 0.9,
                 "summary": "Too large.",
             }

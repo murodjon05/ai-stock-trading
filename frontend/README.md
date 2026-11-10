@@ -10,7 +10,6 @@ The frontend is a **static application**. It contains no trading logic, no provi
 
 ```text
 frontend/
-├── wrangler.jsonc                Cloudflare Workers static-assets config (SPA fallback)
 ├── public/_headers               Security headers
 ├── src/
 │   ├── api/
@@ -145,50 +144,35 @@ The tests mock the HTTP boundary and never connect to Alpaca or an LLM. No real 
 
 ## Cloudflare Workers deployment
 
-The frontend deploys independently from the backend as a Worker with static assets.
+The frontend is built into `dist/` and deployed as static assets of the backend Worker, so the whole application is a single Cloudflare project. See the backend README for the full deploy commands.
 
-1. In Cloudflare Workers & Pages, create a Worker and connect the repository.
-2. Set the project root directory to `frontend`.
-3. Build command:
+1. Build the frontend from `frontend/`:
 
    ```bash
    npm run build
    ```
 
-4. Deploy command:
+2. Deploy from `backend/`:
 
    ```bash
-   npx wrangler deploy
+   uv run pywrangler deploy
    ```
 
-5. Add the environment variable for Production (and Preview if desired):
+The backend's `wrangler.jsonc` serves `../frontend/dist` with `not_found_handling: "single-page-application"` and routes `/api/*` to the Python Worker. Direct links such as `/stock/AAPL` and `/ai-activity` therefore work. Do not add a `/* /index.html 200` rule to `_redirects`; Cloudflare rejects it as an infinite loop.
 
-   ```text
-   VITE_API_BASE_URL=https://your-worker.your-subdomain.workers.dev
-   ```
-
-6. Trigger the deployment.
-
-SPA routing fallback is configured in `wrangler.jsonc` via `assets.not_found_handling: "single-page-application"`, so direct links such as `/stock/AAPL` and `/ai-activity` work. Do not add a `/* /index.html 200` rule to `_redirects`; Cloudflare rejects it as an infinite loop.
+Do not set `VITE_API_BASE_URL` for production: an empty value makes the frontend call the API on the same origin. Set it only for local development (for example `http://localhost:8787`).
 
 ### After deployment
 
-Update the backend's `FRONTEND_ORIGINS` to the exact Worker URL (or custom domain), for example:
+The API and frontend share one origin, so CORS is not involved for production requests. If you expose them separately later, update the backend's `FRONTEND_ORIGINS` to the exact frontend origin, including the scheme, with no path or trailing slash.
 
-```jsonc
-"vars": {
-  "ENVIRONMENT": "production",
-  "FRONTEND_ORIGINS": "https://your-worker.your-subdomain.workers.dev"
-}
-```
-
-Redeploy the Worker after changing public vars. Then open the frontend Worker URL, enter your `API_AUTH_TOKEN`, and confirm the dashboard can load `/api/health`, the configuration, and the portfolio summary.
+Open the Worker URL, enter your `API_AUTH_TOKEN`, and confirm the dashboard can load `/api/health`, the configuration, and the portfolio summary.
 
 CORS is an exact allowlist. Do not use `*` in production. The backend's development config allows `http://localhost:5173` by default; if Vite reports a different port, add that exact origin to the backend's `FRONTEND_ORIGINS` and restart it.
 
 ### Authentication
 
-The dashboard requires the backend API token. For additional single-user protection, configure Cloudflare Access on the frontend Worker/custom domain with an email allow policy for your account. The Worker API remains protected by the API token; if you also add Access to the Worker domain, requests must satisfy both layers.
+The dashboard requires the backend API token. For additional single-user protection, configure Cloudflare Access on the Worker/custom domain with an email allow policy for your account. The Worker API remains protected by the API token; if you also add Access to the Worker domain, requests must satisfy both layers.
 
 ---
 

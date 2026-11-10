@@ -4,6 +4,13 @@
   "main": "src/worker.py",
   "compatibility_date": "2026-11-06",
   "compatibility_flags": ["python_workers"],
+  // The built frontend is deployed with this same Worker. Run
+  // `cd ../frontend && npm run build` before deploying.
+  "assets": {
+    "directory": "../frontend/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
   // Replace database_id after running `npx wrangler d1 create ai-stock-trading`.
   "d1_databases": [
     {
