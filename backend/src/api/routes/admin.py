@@ -25,6 +25,11 @@ from services.trading.engine import TradingEngine
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
+# Allow small paper-account drift (for example, P/L from a local test run) while
+# still rejecting a genuinely different starting balance.
+FRESH_START_TOLERANCE_PERCENTAGE = Decimal("0.01")
+FRESH_START_TOLERANCE_MINIMUM = Decimal("1.00")
+
 
 class ConfirmationBody(BaseModel):
     confirm: bool = False
@@ -145,12 +150,17 @@ async def resume_trading(request: Request, body: ConfirmationBody) -> dict:
     )
     if not has_broker_activity:
         difference = abs(account.equity - config.initial_equity_usd)
-        if difference > Decimal("1.00"):
+        tolerance = max(
+            FRESH_START_TOLERANCE_MINIMUM,
+            config.initial_equity_usd * FRESH_START_TOLERANCE_PERCENTAGE,
+        )
+        if difference > tolerance:
             raise ConfigurationError(
                 "This appears to be a fresh start, but the Alpaca paper account equity "
                 f"(${account.equity}) does not match the configured initial equity "
-                f"(${config.initial_equity_usd}). Reset the paper account to the configured "
-                "starting balance before enabling autonomous trading."
+                f"(${config.initial_equity_usd}) within the allowed 1% tolerance. Reset the "
+                "paper account to the configured starting balance, or align "
+                "trading_config.initial_equity_usd in D1, before enabling autonomous trading."
             )
 
     await repositories.trading_config.set_trading_enabled(True, iso_now())

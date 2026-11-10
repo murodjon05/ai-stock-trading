@@ -154,6 +154,20 @@ def test_resume_requires_initial_balance_match(api_client, auth_headers):
 
 
 @respx.mock
+def test_resume_accepts_small_equity_drift(api_client, auth_headers):
+    respx.get("https://paper-api.alpaca.markets/v2/account").mock(
+        return_value=httpx.Response(200, json=account_json("100033.73"))
+    )
+    response = api_client.post(
+        "/api/admin/trading/resume",
+        headers=auth_headers,
+        json={"confirm": True},
+    )
+    assert response.status_code == 200
+    assert response.json()["trading_enabled"] is True
+
+
+@respx.mock
 def test_resume_and_pause(api_client, auth_headers, repositories):
     respx.get("https://paper-api.alpaca.markets/v2/account").mock(
         return_value=httpx.Response(200, json=account_json())

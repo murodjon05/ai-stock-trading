@@ -712,7 +712,7 @@ Make sure the keys are paper keys, not live keys. Re-generate them in the Alpaca
 
 **Resume rejects the starting balance**
 
-The app is protecting against an account mismatch when no orders exist. Align the paper-account balance and `trading_config.initial_equity_usd`, or update the objective in D1, then retry resume. The default is a $100,000 account with a $120,000 milestone; migrations 0001 + 0002 set that objective.
+The app is protecting against an account mismatch when no orders exist. Drift within 1% of the configured initial equity is accepted; larger differences require aligning the paper-account balance and `trading_config.initial_equity_usd`, or updating the objective in D1, then retrying resume. The default is a $100,000 account with a $120,000 milestone; migrations 0001 + 0002 set that objective.
 
 **Cron runs but nothing happens**
 
