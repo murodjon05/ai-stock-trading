@@ -1,0 +1,36 @@
+[project]
+name = "ai-stock-trading-backend"
+version = "0.1.0"
+description = "Autonomous AI paper-trading backend for Cloudflare Workers and D1"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.115.0,<0.142.0",
+    "httpx>=0.28.0,<0.29.0",
+    "pydantic>=2.10.0,<3.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "respx>=0.22.0",
+    "ruff>=0.9.0",
+    "workers-py>=1.3.0",
+    "workers-runtime-sdk>=1.1.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]

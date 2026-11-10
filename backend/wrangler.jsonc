@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ai-stock-trading-api",
+  "main": "src/worker.py",
+  "compatibility_date": "2026-11-06",
+  "compatibility_flags": ["python_workers"],
+  // Replace database_id after running `npx wrangler d1 create ai-stock-trading`.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ai-stock-trading",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "triggers": {
+    "crons": ["*/30 * * * 2-6"]
+  },
+  "vars": {
+    "ENVIRONMENT": "development",
+    "FRONTEND_ORIGINS": "http://localhost:5173,http://127.0.0.1:5173"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

@@ -1,0 +1,18 @@
+# Copy to .dev.vars. Local only — never commit the real file.
+# The frontend uses this same value as the API access token.
+API_AUTH_TOKEN=replace-with-a-long-random-token
+
+# Alpaca Paper Trading credentials. Create them in the Alpaca paper dashboard.
+ALPACA_API_KEY=your-alpaca-paper-key-id
+ALPACA_SECRET_KEY=your-alpaca-paper-secret-key
+
+# LLM provider keys. Only the key referenced by llm_config.api_key_secret_name is used.
+OPENAI_API_KEY=
+DEEPSEEK_API_KEY=
+OPENROUTER_API_KEY=
+ZAI_API_KEY=
+CUSTOM_LLM_API_KEY=
+
+# Optional: comma-separated exact frontend origins for CORS.
+FRONTEND_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+ENVIRONMENT=development
