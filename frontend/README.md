@@ -10,7 +10,8 @@ The frontend is a **static application**. It contains no trading logic, no provi
 
 ```text
 frontend/
-├── public/_redirects             Cloudflare Pages SPA fallback
+├── wrangler.jsonc                Cloudflare Workers static-assets config (SPA fallback)
+├── public/_headers               Security headers
 ├── src/
 │   ├── api/
 │   │   ├── client.ts             fetch wrapper, API token, typed errors
@@ -142,53 +143,52 @@ The tests mock the HTTP boundary and never connect to Alpaca or an LLM. No real 
 
 ---
 
-## Cloudflare Pages deployment
+## Cloudflare Workers deployment
 
-The frontend deploys independently from the backend.
+The frontend deploys independently from the backend as a Worker with static assets.
 
-1. In Cloudflare Pages, create a project and connect the repository.
+1. In Cloudflare Workers & Pages, create a Worker and connect the repository.
 2. Set the project root directory to `frontend`.
-3. Framework preset: Vite (or None).
-4. Build command:
+3. Build command:
 
    ```bash
    npm run build
    ```
 
-5. Build output directory:
+4. Deploy command:
 
-   ```text
-   dist
+   ```bash
+   npx wrangler deploy
    ```
 
-6. Add the environment variable for Production (and Preview if desired):
+5. Add the environment variable for Production (and Preview if desired):
 
    ```text
    VITE_API_BASE_URL=https://your-worker.your-subdomain.workers.dev
    ```
 
-7. Trigger the deployment.
+6. Trigger the deployment.
 
-The included `public/_redirects` file provides SPA routing fallback (`/* /index.html 200`), so direct links such as `/stock/AAPL` and `/ai-activity` work on Pages.
+SPA routing fallback is configured in `wrangler.jsonc` via `assets.not_found_handling: "single-page-application"`, so direct links such as `/stock/AAPL` and `/ai-activity` work. Do not add a `/* /index.html 200` rule to `_redirects`; Cloudflare rejects it as an infinite loop.
 
 ### After deployment
 
-Update the backend's `FRONTEND_ORIGINS` to the exact Pages URL (or custom domain), for example:
+Update the backend's `FRONTEND_ORIGINS` to the exact Worker URL (or custom domain), for example:
 
 ```jsonc
 "vars": {
   "ENVIRONMENT": "production",
-  "FRONTEND_ORIGINS": "https://your-project.pages.dev"
+  "FRONTEND_ORIGINS": "https://your-worker.your-subdomain.workers.dev"
 }
 ```
 
-Redeploy the Worker after changing public vars. Then open the Pages site, enter your `API_AUTH_TOKEN`, and confirm the dashboard can load `/api/health`, the configuration, and the portfolio summary.
+Redeploy the Worker after changing public vars. Then open the frontend Worker URL, enter your `API_AUTH_TOKEN`, and confirm the dashboard can load `/api/health`, the configuration, and the portfolio summary.
 
 CORS is an exact allowlist. Do not use `*` in production. The backend's development config allows `http://localhost:5173` by default; if Vite reports a different port, add that exact origin to the backend's `FRONTEND_ORIGINS` and restart it.
 
 ### Authentication
 
-The dashboard requires the backend API token. For additional single-user protection, configure Cloudflare Access on the Pages project/custom domain with an email allow policy for your account. The Worker API remains protected by the API token; if you also add Access to the Worker domain, requests must satisfy both layers.
+The dashboard requires the backend API token. For additional single-user protection, configure Cloudflare Access on the frontend Worker/custom domain with an email allow policy for your account. The Worker API remains protected by the API token; if you also add Access to the Worker domain, requests must satisfy both layers.
 
 ---
 
