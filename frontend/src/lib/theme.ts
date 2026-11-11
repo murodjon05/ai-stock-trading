@@ -126,6 +126,9 @@ export function applyStoredTheme() {
   const stored = readStoredTheme()
   if (stored !== currentTheme) currentTheme = stored
   document.documentElement.dataset.theme = currentTheme
+  const meta = document.querySelector('meta[name="theme-color"]')
+  const option = THEMES.find((item) => item.id === currentTheme)
+  if (meta && option) meta.setAttribute('content', option.preview.bg)
 }
 
 function subscribe(listener: () => void) {

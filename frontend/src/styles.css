@@ -248,7 +248,7 @@
   --text: #241e15;
   --text-secondary: #4e4436;
   --muted: #645845;
-  --muted-soft: #857661;
+  --muted-soft: #7a6b57;
   --accent: #b06a1f;
   --accent-bright: #cf8533;
   --accent-ink: #fff8ef;
@@ -280,7 +280,7 @@
   --text: #17212c;
   --text-secondary: #3c4b5d;
   --muted: #566676;
-  --muted-soft: #748392;
+  --muted-soft: #5f6f7e;
   --accent: #2569b0;
   --accent-bright: #3a86cf;
   --accent-ink: #ffffff;
@@ -5224,7 +5224,7 @@ select {
   flex-direction: column;
   gap: 2px;
   width: 268px;
-  max-height: min(460px, 68vh);
+  max-height: min(580px, 80vh);
   padding: 6px;
   overflow-y: auto;
   border: 1px solid var(--border-strong);
