@@ -14,6 +14,7 @@ import { BarChart3, Loader2, TrendingUp } from 'lucide-react'
 import { useHistory } from '../api/queries'
 import { computeHistoryStats } from '../lib/analytics'
 import { formatChartTime, formatDateTime, formatMoney, formatPercent } from '../lib/format'
+import { useThemeColors } from '../lib/theme'
 import { EmptyState, ErrorState, Skeleton } from './ui'
 
 const periods = [
@@ -35,6 +36,7 @@ export function PerformanceChart() {
   const [period, setPeriod] = useState('1M')
   const [compareSpy, setCompareSpy] = useState(true)
   const history = useHistory(period)
+  const colors = useThemeColors()
 
   const data = useMemo<ChartPoint[]>(() => {
     const points = history.data?.points ?? []
@@ -152,12 +154,12 @@ export function PerformanceChart() {
             <AreaChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="portfolioArea" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#5eead4" stopOpacity={0.28} />
-                  <stop offset="72%" stopColor="#5eead4" stopOpacity={0.04} />
-                  <stop offset="100%" stopColor="#5eead4" stopOpacity={0} />
+                  <stop offset="0%" stopColor={colors.positive} stopOpacity={0.28} />
+                  <stop offset="72%" stopColor={colors.positive} stopOpacity={0.04} />
+                  <stop offset="100%" stopColor={colors.positive} stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke="#3c2d47" strokeDasharray="3 5" vertical={false} />
+              <CartesianGrid stroke={colors.border} strokeDasharray="3 5" vertical={false} />
               <XAxis
                 dataKey="timestamp"
                 type="number"
@@ -167,7 +169,7 @@ export function PerformanceChart() {
                 }
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: '#b3a3c2', fontSize: 11 }}
+                tick={{ fill: colors.muted, fontSize: 11 }}
                 minTickGap={42}
               />
               <YAxis
@@ -175,18 +177,18 @@ export function PerformanceChart() {
                 tickFormatter={(value) => formatMoney(Number(value), { compact: true })}
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: '#b3a3c2', fontSize: 11 }}
+                tick={{ fill: colors.muted, fontSize: 11 }}
                 width={70}
               />
               <Tooltip
                 contentStyle={{
-                  background: '#241a2c',
-                  border: '1px solid #5a456b',
+                  background: colors.panel,
+                  border: `1px solid ${colors.borderStrong}`,
                   borderRadius: 10,
-                  boxShadow: '0 18px 40px rgba(10,4,14,0.4)',
+                  boxShadow: '0 18px 40px rgba(0, 0, 0, 0.35)',
                   fontSize: 12,
                 }}
-                labelStyle={{ color: '#b3a3c2', marginBottom: 6 }}
+                labelStyle={{ color: colors.muted, marginBottom: 6 }}
                 labelFormatter={(_value, payload) => {
                   const item = payload?.[0]?.payload as ChartPoint | undefined
                   return item ? formatDateTime(item.capturedAt) : ''
@@ -199,11 +201,11 @@ export function PerformanceChart() {
               {history.data?.initial_equity && (
                 <ReferenceLine
                   y={history.data.initial_equity}
-                  stroke="#8d7c9f"
+                  stroke={colors.mutedSoft}
                   strokeDasharray="5 5"
                   label={{
                     value: `Start ${formatMoney(history.data.initial_equity, { compact: true })}`,
-                    fill: '#b3a3c2',
+                    fill: colors.muted,
                     fontSize: 10,
                     position: 'insideTopLeft',
                   }}
@@ -212,11 +214,11 @@ export function PerformanceChart() {
               {history.data?.target_equity && (
                 <ReferenceLine
                   y={history.data.target_equity}
-                  stroke="#f8c85e"
+                  stroke={colors.warning}
                   strokeDasharray="5 5"
                   label={{
                     value: `Target ${formatMoney(history.data.target_equity, { compact: true })}`,
-                    fill: '#f8c85e',
+                    fill: colors.warning,
                     fontSize: 10,
                     position: 'insideBottomLeft',
                   }}
@@ -225,21 +227,26 @@ export function PerformanceChart() {
               <Area
                 type="monotone"
                 dataKey="equity"
-                stroke="#5eead4"
+                stroke={colors.positive}
                 strokeWidth={2.2}
                 fill="url(#portfolioArea)"
                 dot={
                   data.length < 3
-                    ? { r: 2.5, fill: '#5eead4', strokeWidth: 0 }
+                    ? { r: 2.5, fill: colors.positive, strokeWidth: 0 }
                     : false
                 }
-                activeDot={{ r: 4, fill: '#5eead4', stroke: '#171019', strokeWidth: 2 }}
+                activeDot={{
+                  r: 4,
+                  fill: colors.positive,
+                  stroke: colors.bg,
+                  strokeWidth: 2,
+                }}
               />
               {compareSpy && benchmarkAvailable && (
                 <Line
                   type="monotone"
                   dataKey="spyBenchmark"
-                  stroke="#8ec5ff"
+                  stroke={colors.info}
                   strokeWidth={1.4}
                   strokeDasharray="4 4"
                   dot={false}

@@ -5,7 +5,10 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { AuthProvider } from './auth/AuthContext'
 import { ToastProvider } from './components/Toast'
+import { applyStoredTheme } from './lib/theme'
 import './styles.css'
+
+applyStoredTheme()
 
 const queryClient = new QueryClient({
   defaultOptions: {

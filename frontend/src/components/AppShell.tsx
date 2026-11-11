@@ -15,6 +15,7 @@ import { useSummary } from '../api/queries'
 import { useAuth } from '../auth/AuthContext'
 import { formatDateTime, formatMoney, formatPercent } from '../lib/format'
 import { StatusPill } from './ui'
+import { ThemeSwitcher } from './ThemeSwitcher'
 
 const navigation = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true, group: 'Portfolio' },
@@ -174,6 +175,7 @@ export function AppShell() {
             <strong>{pageLabel}</strong>
           </div>
           <div className="topbar__right">
+            <ThemeSwitcher />
             <StatusPill
               tone={
                 marketOpen === true ? 'positive' : marketOpen === false ? 'neutral' : 'warning'

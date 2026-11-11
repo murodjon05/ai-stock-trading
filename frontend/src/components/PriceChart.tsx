@@ -13,6 +13,7 @@ import {
 } from 'lightweight-charts'
 import type { Candle, Decision, Position } from '../api/types'
 import { formatMoney, formatQuantity, toUnixSeconds } from '../lib/format'
+import { useThemeColors, withAlpha } from '../lib/theme'
 
 export function PriceChart({
   bars,
@@ -26,6 +27,7 @@ export function PriceChart({
   height?: number
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const colors = useThemeColors()
 
   const markers = useMemo<SeriesMarker<Time>[]>(() => {
     if (!bars.length) return []
@@ -38,7 +40,7 @@ export function PriceChart({
         return {
           time: seconds as UTCTimestamp,
           position: decision.action === 'BUY' ? 'belowBar' : 'aboveBar',
-          color: decision.action === 'BUY' ? '#5eead4' : '#ff8095',
+          color: decision.action === 'BUY' ? colors.positive : colors.danger,
           shape: decision.action === 'BUY' ? 'arrowUp' : 'arrowDown',
           text: `AI ${decision.action}`,
         } satisfies SeriesMarker<Time>
@@ -48,7 +50,7 @@ export function PriceChart({
         return seconds >= first && seconds <= last
       })
       .sort((left, right) => (left.time as number) - (right.time as number))
-  }, [bars, decisions])
+  }, [bars, decisions, colors.positive, colors.danger])
 
   useEffect(() => {
     const container = containerRef.current
@@ -59,26 +61,36 @@ export function PriceChart({
       height,
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
-        textColor: '#b3a3c2',
+        textColor: colors.muted,
         fontFamily:
           "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
         fontSize: 11,
       },
       grid: {
-        vertLines: { color: 'rgba(60, 45, 71, 0.55)' },
-        horzLines: { color: 'rgba(60, 45, 71, 0.55)' },
+        vertLines: { color: withAlpha(colors.border, 0.55) },
+        horzLines: { color: withAlpha(colors.border, 0.55) },
       },
       crosshair: {
         mode: 1,
-        vertLine: { color: '#8d7c9f', width: 1, style: 2, labelBackgroundColor: '#2e2238' },
-        horzLine: { color: '#8d7c9f', width: 1, style: 2, labelBackgroundColor: '#2e2238' },
+        vertLine: {
+          color: colors.mutedSoft,
+          width: 1,
+          style: 2,
+          labelBackgroundColor: colors.panelStrong,
+        },
+        horzLine: {
+          color: colors.mutedSoft,
+          width: 1,
+          style: 2,
+          labelBackgroundColor: colors.panelStrong,
+        },
       },
       rightPriceScale: {
-        borderColor: 'rgba(60, 45, 71, 0.8)',
+        borderColor: withAlpha(colors.border, 0.8),
         scaleMargins: { top: 0.1, bottom: 0.24 },
       },
       timeScale: {
-        borderColor: 'rgba(60, 45, 71, 0.8)',
+        borderColor: withAlpha(colors.border, 0.8),
         timeVisible: true,
         secondsVisible: false,
       },
@@ -92,13 +104,13 @@ export function PriceChart({
     })
 
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: '#5eead4',
-      downColor: '#ff8095',
-      borderUpColor: '#5eead4',
-      borderDownColor: '#ff8095',
-      wickUpColor: '#5eead4',
-      wickDownColor: '#ff8095',
-      priceLineColor: '#f8c85e',
+      upColor: colors.positive,
+      downColor: colors.danger,
+      borderUpColor: colors.positive,
+      borderDownColor: colors.danger,
+      wickUpColor: colors.positive,
+      wickDownColor: colors.danger,
+      priceLineColor: colors.warning,
       priceLineWidth: 1,
     })
 
@@ -114,12 +126,15 @@ export function PriceChart({
     const volumeSeries = chart.addSeries(HistogramSeries, {
       priceFormat: { type: 'volume' },
       priceScaleId: 'volume',
-      color: 'rgba(142, 197, 255, 0.45)',
+      color: withAlpha(colors.info, 0.45),
     })
     const volumeData: HistogramData<Time>[] = bars.map((bar) => ({
       time: toUnixSeconds(bar.time) as UTCTimestamp,
       value: bar.volume,
-      color: bar.close >= bar.open ? 'rgba(94, 234, 212, 0.28)' : 'rgba(255, 128, 149, 0.28)',
+      color:
+        bar.close >= bar.open
+          ? withAlpha(colors.positive, 0.3)
+          : withAlpha(colors.danger, 0.3),
     }))
     volumeSeries.setData(volumeData)
     chart.priceScale('volume').applyOptions({
@@ -133,7 +148,7 @@ export function PriceChart({
     if (position && position.average_entry_price > 0) {
       candleSeries.createPriceLine({
         price: position.average_entry_price,
-        color: '#f8c85e',
+        color: colors.warning,
         lineWidth: 1,
         lineStyle: 2,
         axisLabelVisible: true,
@@ -153,7 +168,7 @@ export function PriceChart({
       observer.disconnect()
       chart.remove()
     }
-  }, [bars, markers, position, height])
+  }, [bars, markers, position, height, colors])
 
   if (!bars.length) {
     return (

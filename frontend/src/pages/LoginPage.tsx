@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
+import { ThemeSwitcher } from '../components/ThemeSwitcher'
 
 export function LoginPage() {
   const { signIn } = useAuth()
@@ -47,6 +48,9 @@ export function LoginPage() {
     <main className="login">
       <div className="login__glow" aria-hidden="true" />
       <section className="login__card">
+        <div className="login__theme">
+          <ThemeSwitcher compact />
+        </div>
         <div className="login__brand">
           <span className="brand-mark">
             <span />
